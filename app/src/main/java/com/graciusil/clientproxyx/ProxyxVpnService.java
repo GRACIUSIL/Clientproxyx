@@ -76,7 +76,7 @@ public class ProxyxVpnService extends VpnService {
 
             File cfgFile = new File(getCacheDir(), "tproxy.conf");
             String cfg = "tunnel:\n"
-                    + "  mtu: 1500\n"
+                    + "  mtu: 1400\n"
                     + "  multi-queue: false\n"
                     + "  ipv4: 10.0.0.2\n"
                     + "socks5:\n"
