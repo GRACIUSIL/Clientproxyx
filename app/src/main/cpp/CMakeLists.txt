@@ -3,24 +3,19 @@ project(clientproxyx_tunnel C)
 
 set(HEV_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/hev-socks5-tunnel)
 
-set(HEV_CORE_SRCS
-    ${HEV_DIR}/src/hev-config.c
-    ${HEV_DIR}/src/hev-logger.c
-    ${HEV_DIR}/src/hev-memory-allocator.c
-    ${HEV_DIR}/src/hev-socks5-client-tcp.c
-    ${HEV_DIR}/src/hev-socks5-client-udp.c
-    ${HEV_DIR}/src/hev-socks5-tunnel.c
-    ${HEV_DIR}/src/hev-tunnel-dns-proxy.c
-    ${HEV_DIR}/src/hev-tunnel-io-splice.c
-    ${HEV_DIR}/src/hev-tunnel-linux.c
-)
+if(NOT EXISTS "${HEV_DIR}/src")
+    message(FATAL_ERROR "hev-socks5-tunnel source not found at ${HEV_DIR}")
+endif()
+
+file(GLOB HEV_SRCS "${HEV_DIR}/src/*.c")
+list(FILTER HEV_SRCS EXCLUDE REGEX "main\.c$")
 
 file(GLOB_RECURSE LWIP_SRCS "${HEV_DIR}/third-party/lwip/src/core/*.c")
 file(GLOB_RECURSE YAML_SRCS "${HEV_DIR}/third-party/yaml/src/*.c")
 
 add_library(clientproxyx_tunnel SHARED
     bridge.c
-    ${HEV_CORE_SRCS}
+    ${HEV_SRCS}
     ${LWIP_SRCS}
     ${YAML_SRCS}
 )
