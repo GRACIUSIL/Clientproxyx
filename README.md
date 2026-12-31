@@ -1,5 +1,7 @@
 # ClientProxyx
 
+<p align="center"><img src="https://raw.githubusercontent.com/GRACIUSIL/Clientproxyx/main/logo.svg" alt="ClientProxyx logo" width="128" /></p>
+
 **A First-Principles SOCKS5-to-TUN Bridge for Android (`hev-socks5-tunnel` + `mapdns`)**
 
 > *Zero telemetry. Zero account walls. Explicit routing.*
