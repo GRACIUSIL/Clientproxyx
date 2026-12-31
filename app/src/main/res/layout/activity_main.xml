@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0D1017"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="ClientProxyx"
+        android:textColor="#FF4DA6"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="28dp"
+        android:text="DISCONNECTED"
+        android:textColor="#9AA4B2"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/etHost"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="#FF4DA6"
+        android:hint="SOCKS5 Server IP (e.g. 192.168.43.1)"
+        android:inputType="textUri"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#6B7280" />
+
+    <EditText
+        android:id="@+id/etPort"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="#FF4DA6"
+        android:hint="Port (1080)"
+        android:inputType="number"
+        android:text="1080"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#6B7280" />
+
+    <Button
+        android:id="@+id/btnToggle"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="24dp"
+        android:backgroundTint="#FF2A85"
+        android:text="CONNECT"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
+</LinearLayout>
