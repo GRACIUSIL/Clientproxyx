@@ -4,17 +4,33 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
-
-import java.io.IOException;
+import android.util.Log;
 
 public class ProxyxVpnService extends VpnService {
     public static final String ACTION_START = "com.graciusil.clientproxyx.START";
     public static final String ACTION_STOP = "com.graciusil.clientproxyx.STOP";
     private static final String CHANNEL_ID = "clientproxyx_vpn";
+    private static final String TAG = "ProxyxVpnService";
     private ParcelFileDescriptor tunInterface;
+    private boolean nativeLoaded = false;
+
+    private native void nativeStartTunnel(int tunFd, String host, int port);
+    private native void nativeStopTunnel();
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        try {
+            System.loadLibrary("clientproxyx_tunnel");
+            nativeLoaded = true;
+        } catch (UnsatisfiedLinkError e) {
+            Log.e(TAG, "Failed to load clientproxyx_tunnel", e);
+        }
+    }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -33,21 +49,46 @@ public class ProxyxVpnService extends VpnService {
 
     private void establishTun(String host, int port) {
         if (tunInterface != null) return;
-        Builder builder = new Builder()
-                .setSession("ClientProxyx")
-                .setMtu(1500)
-                .addAddress("10.0.0.2", 32)
-                .addRoute("0.0.0.0", 0);
-        tunInterface = builder.establish();
-        // TODO: Attach native tun2socks (e.g., hev-socks5-tunnel) to tunInterface.getFd()
-        // targeting SOCKS5 server host:port
+        try {
+            Builder builder = new Builder()
+                    .setSession("ClientProxyx")
+                    .setMtu(1500)
+                    .addAddress("10.0.0.2", 32)
+                    .addRoute("0.0.0.0", 0)
+                    .addDnsServer("1.1.1.1")
+                    .addDnsServer("8.8.8.8");
+            try {
+                builder.addDisallowedApplication(getPackageName());
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+            tunInterface = builder.establish();
+            if (tunInterface == null) {
+                Log.e(TAG, "builder.establish() returned null");
+                return;
+            }
+            int fd = tunInterface.detachFd();
+            tunInterface = null;
+            if (nativeLoaded && host != null && !host.isEmpty()) {
+                nativeStartTunnel(fd, host, port);
+            } else {
+                Log.e(TAG, "Native tunnel not loaded or host empty");
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to establish TUN", e);
+        }
     }
 
     private void stopVpn() {
+        if (nativeLoaded) {
+            try {
+                nativeStopTunnel();
+            } catch (Throwable ignored) {
+            }
+        }
         if (tunInterface != null) {
             try {
                 tunInterface.close();
-            } catch (IOException ignored) {
+            } catch (Exception ignored) {
             }
             tunInterface = null;
         }

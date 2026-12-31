@@ -19,17 +19,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch hev-socks5-tunnel
+        run: |
+          git clone --recursive --depth 1 https://github.com/heiher/hev-socks5-tunnel.git app/src/main/cpp/third_party/hev-socks5-tunnel
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-      - name: Setup Android SDK
+      - name: Setup Android SDK & NDK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1" "ndk;26.3.11579264"
       - name: Generate Gradle Wrapper
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
@@ -52,11 +55,11 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
-            TAG="v0.1.0-build.${GITHUB_RUN_NUMBER}"
+            TAG="v0.2.0-build.${GITHUB_RUN_NUMBER}"
           fi
           cp app/build/outputs/apk/debug/app-debug.apk "./ClientProxyx-${TAG}-debug.apk"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" "./ClientProxyx-${TAG}-debug.apk" --title "ClientProxyx ${TAG}" --notes "Automated debug APK build."
+            gh release create "$TAG" "./ClientProxyx-${TAG}-debug.apk" --title "ClientProxyx ${TAG}" --notes "Automated debug APK build with native hev-socks5-tunnel."
           else
             gh release upload "$TAG" "./ClientProxyx-${TAG}-debug.apk" --clobber
           fi
