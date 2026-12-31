@@ -31,4 +31,3 @@
 ## Limitations
 
 - **OEM clone isolation:** Multi-App / Dual Apps (`u999`, e.g. ColorOS/Android 9) cannot be bridged by a `u0` VPN or swapped into `u0` without root.
-- **No magic migration:** Moving accounts across profiles can still hit Google backup prompts, QR checks, or DB conflicts.
