@@ -62,8 +62,7 @@ public class ProxyxVpnService extends VpnService {
                     .setMtu(1400)
                     .addAddress("10.0.0.2", 32)
                     .addRoute("0.0.0.0", 0)
-                    .addDnsServer("1.1.1.1")
-                    .addDnsServer("8.8.8.8");
+                    .addDnsServer("198.18.0.1")
             try {
                 builder.addDisallowedApplication(getPackageName());
             } catch (PackageManager.NameNotFoundException ignored) {
