@@ -9,27 +9,25 @@ import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
+import hev.socks5.tunnel.TProxyService;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class ProxyxVpnService extends VpnService {
     public static final String ACTION_START = "com.graciusil.clientproxyx.START";
     public static final String ACTION_STOP = "com.graciusil.clientproxyx.STOP";
+    public static final String ACTION_LOG = "com.graciusil.clientproxyx.LOG";
     private static final String CHANNEL_ID = "clientproxyx_vpn";
     private static final String TAG = "ProxyxVpnService";
     private ParcelFileDescriptor tunInterface;
-    private boolean nativeLoaded = false;
 
-    private native void nativeStartTunnel(int tunFd, String host, int port);
-    private native void nativeStopTunnel();
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        try {
-            System.loadLibrary("clientproxyx_tunnel");
-            nativeLoaded = true;
-        } catch (UnsatisfiedLinkError e) {
-            Log.e(TAG, "Failed to load clientproxyx_tunnel", e);
-        }
+    private void emitLog(String msg) {
+        Log.i(TAG, msg);
+        Intent i = new Intent(ACTION_LOG);
+        i.setPackage(getPackageName());
+        i.putExtra("msg", msg);
+        sendBroadcast(i);
     }
 
     @Override
@@ -48,7 +46,10 @@ public class ProxyxVpnService extends VpnService {
     }
 
     private void establishTun(String host, int port) {
-        if (tunInterface != null) return;
+        if (tunInterface != null) {
+            emitLog("TUN already active");
+            return;
+        }
         try {
             Builder builder = new Builder()
                     .setSession("ClientProxyx")
@@ -63,27 +64,44 @@ public class ProxyxVpnService extends VpnService {
             }
             tunInterface = builder.establish();
             if (tunInterface == null) {
-                Log.e(TAG, "builder.establish() returned null");
+                emitLog("ERR: builder.establish() returned null");
                 return;
             }
-            int fd = tunInterface.detachFd();
-            tunInterface = null;
-            if (nativeLoaded && host != null && !host.isEmpty()) {
-                nativeStartTunnel(fd, host, port);
-            } else {
-                Log.e(TAG, "Native tunnel not loaded or host empty");
+
+            File cfgFile = new File(getCacheDir(), "tproxy.conf");
+            String cfg = "tunnel:\n"
+                    + "  mtu: 1500\n"
+                    + "  multi-queue: false\n"
+                    + "  ipv4: 10.0.0.2\n"
+                    + "socks5:\n"
+                    + "  port: " + port + "\n"
+                    + "  address: " + host + "\n"
+                    + "  udp: udp\n";
+            try (FileOutputStream fos = new FileOutputStream(cfgFile)) {
+                fos.write(cfg.getBytes(StandardCharsets.UTF_8));
             }
+
+            final int fd = tunInterface.getFd();
+            final String cfgPath = cfgFile.getAbsolutePath();
+            emitLog("TUN OK fd=" + fd + " -> " + host + ":" + port);
+
+            new Thread(() -> {
+                try {
+                    TProxyService.TProxyStartService(cfgPath, fd);
+                    emitLog("TProxy exited");
+                } catch (Throwable t) {
+                    emitLog("ERR: " + t.getClass().getSimpleName() + ": " + t.getMessage());
+                }
+            }).start();
         } catch (Exception e) {
-            Log.e(TAG, "Failed to establish TUN", e);
+            emitLog("ERR TUN: " + e.getMessage());
         }
     }
 
     private void stopVpn() {
-        if (nativeLoaded) {
-            try {
-                nativeStopTunnel();
-            } catch (Throwable ignored) {
-            }
+        try {
+            TProxyService.TProxyStopService();
+        } catch (Throwable ignored) {
         }
         if (tunInterface != null) {
             try {
@@ -92,6 +110,7 @@ public class ProxyxVpnService extends VpnService {
             }
             tunInterface = null;
         }
+        emitLog("Stopped");
         stopForeground(true);
     }
 

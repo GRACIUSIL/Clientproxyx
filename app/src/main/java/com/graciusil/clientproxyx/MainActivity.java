@@ -1,8 +1,10 @@
 package com.graciusil.clientproxyx;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.DhcpInfo;
@@ -19,7 +21,6 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.net.Inet4Address;
-import java.net.InetAddress;
 
 public class MainActivity extends Activity {
     private static final int REQ_VPN = 1001;
@@ -27,8 +28,22 @@ public class MainActivity extends Activity {
     private EditText etHost;
     private EditText etPort;
     private TextView tvStatus;
+    private TextView tvLog;
     private Button btnToggle;
     private boolean isConnected = false;
+
+    private final BroadcastReceiver logReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String msg = intent.getStringExtra("msg");
+            if (msg != null && tvLog != null) {
+                String prev = tvLog.getText().toString();
+                String next = prev + "\n" + msg;
+                if (next.length() > 600) next = next.substring(next.length() - 600);
+                tvLog.setText(next);
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,9 +53,17 @@ public class MainActivity extends Activity {
         etHost = findViewById(R.id.etHost);
         etPort = findViewById(R.id.etPort);
         tvStatus = findViewById(R.id.tvStatus);
+        tvLog = findViewById(R.id.tvLog);
         btnToggle = findViewById(R.id.btnToggle);
         Button btnAutoDetect = findViewById(R.id.btnAutoDetect);
         Button btnSave = findViewById(R.id.btnSave);
+
+        IntentFilter f = new IntentFilter(ProxyxVpnService.ACTION_LOG);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(logReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(logReceiver, f);
+        }
 
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         String savedHost = sp.getString("host", "");
@@ -75,6 +98,7 @@ public class MainActivity extends Activity {
                 if (!saveConfig(sp)) return;
                 String host = etHost.getText().toString().trim();
                 int port = Integer.parseInt(etPort.getText().toString().trim());
+                tvLog.setText("Log: connecting to " + host + ":" + port + "...");
 
                 Intent prepare = VpnService.prepare(this);
                 if (prepare != null) {
@@ -86,6 +110,15 @@ public class MainActivity extends Activity {
                 stopProxyVpn();
             }
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            unregisterReceiver(logReceiver);
+        } catch (Throwable ignored) {
+        }
+        super.onDestroy();
     }
 
     private boolean saveConfig(SharedPreferences sp) {
