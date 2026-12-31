@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
         svc.setAction(ProxyxVpnService.ACTION_START);
         svc.putExtra("host", host);
         svc.putExtra("port", port);
-        startService(svc);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
         isConnected = true;
         tvStatus.setText("CONNECTED (" + host + ":" + port + ")");
         tvStatus.setTextColor(0xFFFF4DA6);
@@ -191,7 +191,7 @@ public class MainActivity extends Activity {
     private void stopProxyVpn() {
         Intent svc = new Intent(this, ProxyxVpnService.class);
         svc.setAction(ProxyxVpnService.ACTION_STOP);
-        startService(svc);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
         isConnected = false;
         tvStatus.setText("DISCONNECTED");
         tvStatus.setTextColor(0xFF9AA4B2);

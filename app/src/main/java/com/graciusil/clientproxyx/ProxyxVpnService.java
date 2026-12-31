@@ -41,6 +41,12 @@ public class ProxyxVpnService extends VpnService {
         String host = intent != null ? intent.getStringExtra("host") : "";
         int port = intent != null ? intent.getIntExtra("port", 1080) : 1080;
         startForeground(1, buildNotification(host, port));
+
+        if (!TProxyService.isLoaded) {
+            emitLog("NATIVE ERR: " + TProxyService.loadError);
+            return START_NOT_STICKY;
+        }
+
         establishTun(host, port);
         return START_STICKY;
     }
@@ -99,9 +105,11 @@ public class ProxyxVpnService extends VpnService {
     }
 
     private void stopVpn() {
-        try {
-            TProxyService.TProxyStopService();
-        } catch (Throwable ignored) {
+        if (TProxyService.isLoaded) {
+            try {
+                TProxyService.TProxyStopService();
+            } catch (Throwable ignored) {
+            }
         }
         if (tunInterface != null) {
             try {
