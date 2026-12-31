@@ -1,4 +1,4 @@
-package hev.socks5.tunnel;
+package hev.htproxy;
 
 public class TProxyService {
     public static boolean isLoaded = false;

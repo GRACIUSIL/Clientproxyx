@@ -9,7 +9,7 @@ import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
-import hev.socks5.tunnel.TProxyService;
+import hev.htproxy.TProxyService;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
