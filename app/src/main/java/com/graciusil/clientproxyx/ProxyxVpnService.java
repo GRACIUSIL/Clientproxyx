@@ -62,7 +62,8 @@ public class ProxyxVpnService extends VpnService {
                     .setMtu(1400)
                     .addAddress("10.0.0.2", 32)
                     .addRoute("0.0.0.0", 0)
-                    .addDnsServer("198.18.0.1");
+                    .addDnsServer("1.1.1.1")
+                    .addDnsServer("8.8.8.8");
             try {
                 builder.addDisallowedApplication(getPackageName());
             } catch (PackageManager.NameNotFoundException ignored) {
@@ -81,15 +82,7 @@ public class ProxyxVpnService extends VpnService {
                     + "socks5:\n"
                     + "  port: " + port + "\n"
                     + "  address: " + host + "\n"
-                    + "  udp: 'udp'\n"
-                    + "mapdns:\n"
-                    + "  address: 198.18.0.1\n"
-                    + "  port: 53\n"
-                    + "  network: 198.18.0.0\n"
-                    + "  netmask: 255.254.0.0\n"
-                    + "  cache-size: 10000\n"
-                    + "misc:\n"
-                    + "  log-level: debug\n";
+                    + "  udp: udp\n";
             try (FileOutputStream fos = new FileOutputStream(cfgFile)) {
                 fos.write(cfg.getBytes(StandardCharsets.UTF_8));
             }
@@ -100,8 +93,8 @@ public class ProxyxVpnService extends VpnService {
 
             new Thread(() -> {
                 try {
-                    TProxyService.TProxyStartService(cfgPath, fd);
-                    emitLog("TProxy exited");
+                    boolean ok = TProxyService.TProxyStartService(cfgPath, fd);
+                    emitLog("TProxy exited (ok=" + ok + ")");
                 } catch (Throwable t) {
                     emitLog("ERR: " + t.getClass().getSimpleName() + ": " + t.getMessage());
                 }
