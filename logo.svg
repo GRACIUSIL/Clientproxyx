@@ -1,5 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="256" height="256">
-  <rect width="108" height="108" rx="24" fill="#14181F"/>
-  <path d="M54 18 L84 31 V53 C84 72 71 86 54 92 C37 86 24 72 24 53 V31 Z" fill="none" stroke="#FF4081" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M40 42 L68 68 M68 42 L40 68" fill="none" stroke="#FF4081" stroke-width="7.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#2A1226"/>
+      <stop offset="55%" stop-color="#131522"/>
+      <stop offset="100%" stop-color="#090B12"/>
+    </radialGradient>
+    <linearGradient id="pinkGrad" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#FF9AD5"/>
+      <stop offset="48%" stop-color="#FF2A85"/>
+      <stop offset="100%" stop-color="#B5179E"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#241329" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#0E101B" stop-opacity="0.98"/>
+    </linearGradient>
+    <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Base rounded card -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGlow)" stroke="#FF4DA6" stroke-opacity="0.35" stroke-width="3"/>
+
+  <!-- Subtle orbital tunnel ring -->
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#pinkGrad)" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="14 10"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#FF70B8" stroke-opacity="0.12" stroke-width="1.5"/>
+
+  <!-- Corner tech ticks -->
+  <path d="M96 148 V96 H148 M416 148 V96 H364 M96 364 V416 H148 M416 364 V416 H364" fill="none" stroke="#FF5CA8" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Outer grand shield -->
+  <path d="M256 76 L396 134 V246 C396 346 334 416 256 446 C178 416 116 346 116 246 V134 Z" fill="url(#shieldFill)" stroke="url(#pinkGrad)" stroke-width="10" stroke-linejoin="round" filter="url(#neonGlow)"/>
+
+  <!-- Inner bevel shield -->
+  <path d="M256 106 L370 153 V244 C370 328 319 387 256 413 C193 387 142 328 142 244 V153 Z" fill="none" stroke="#FF85C2" stroke-opacity="0.45" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Crown crest accent -->
+  <path d="M220 116 L256 94 L292 116" fill="none" stroke="#FFB3D9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Bold faceted Pink X -->
+  <g filter="url(#neonGlow)">
+    <path d="M196 198 L234 198 L256 229 L278 198 L316 198 L277 254 L319 314 L280 314 L256 279 L232 314 L193 314 L235 254 Z" fill="url(#pinkGrad)" stroke="#FFE0F0" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Telemetry nodes on shield flanks -->
+  <circle cx="116" cy="246" r="7" fill="#FF4DA6"/>
+  <circle cx="396" cy="246" r="7" fill="#FF4DA6"/>
+  <circle cx="256" cy="446" r="7" fill="#FFB3D9"/>
 </svg>
