@@ -20,7 +20,13 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.Inet4Address;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final int REQ_VPN = 1001;
@@ -39,7 +45,7 @@ public class MainActivity extends Activity {
             if (msg != null && tvLog != null) {
                 String prev = tvLog.getText().toString();
                 String next = prev + "\n" + msg;
-                if (next.length() > 600) next = next.substring(next.length() - 600);
+                if (next.length() > 700) next = next.substring(next.length() - 700);
                 tvLog.setText(next);
             }
         }
@@ -48,6 +54,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        final File crashFile = new File(getCacheDir(), "last_crash.txt");
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                StringWriter sw = new StringWriter();
+                e.printStackTrace(new PrintWriter(sw));
+                String text = "CRASH [" + t.getName() + "]:\n" + sw.toString();
+                if (text.length() > 650) text = text.substring(0, 650);
+                try (FileOutputStream fos = new FileOutputStream(crashFile)) {
+                    fos.write(text.getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (Throwable ignored) {}
+            android.os.Process.killProcess(android.os.Process.myPid());
+            System.exit(1);
+        });
+
         setContentView(R.layout.activity_main);
 
         etHost = findViewById(R.id.etHost);
@@ -57,6 +79,15 @@ public class MainActivity extends Activity {
         btnToggle = findViewById(R.id.btnToggle);
         Button btnAutoDetect = findViewById(R.id.btnAutoDetect);
         Button btnSave = findViewById(R.id.btnSave);
+
+        if (crashFile.exists()) {
+            try (FileInputStream fis = new FileInputStream(crashFile)) {
+                byte[] buf = new byte[(int) Math.min(crashFile.length(), 700)];
+                int n = fis.read(buf);
+                if (n > 0) tvLog.setText(new String(buf, 0, n, StandardCharsets.UTF_8));
+                crashFile.delete();
+            } catch (Throwable ignored) {}
+        }
 
         IntentFilter f = new IntentFilter(ProxyxVpnService.ACTION_LOG);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -116,8 +147,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         try {
             unregisterReceiver(logReceiver);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) {}
         super.onDestroy();
     }
 
@@ -181,7 +211,11 @@ public class MainActivity extends Activity {
         svc.setAction(ProxyxVpnService.ACTION_START);
         svc.putExtra("host", host);
         svc.putExtra("port", port);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(svc);
+        } else {
+            startService(svc);
+        }
         isConnected = true;
         tvStatus.setText("CONNECTED (" + host + ":" + port + ")");
         tvStatus.setTextColor(0xFFFF4DA6);
@@ -191,7 +225,7 @@ public class MainActivity extends Activity {
     private void stopProxyVpn() {
         Intent svc = new Intent(this, ProxyxVpnService.class);
         svc.setAction(ProxyxVpnService.ACTION_STOP);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
+        startService(svc);
         isConnected = false;
         tvStatus.setText("DISCONNECTED");
         tvStatus.setTextColor(0xFF9AA4B2);
